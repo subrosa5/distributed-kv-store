@@ -1,0 +1,44 @@
+services:
+  node1:
+    build: .
+    command:
+      - /node
+      - --id=node1
+      - --addr=:8001
+      - --peers=node2=http://node2:8001,node3=http://node3:8001
+      - --data=/data
+    ports:
+      - "8001:8001"
+    volumes:
+      - node1-data:/data
+
+  node2:
+    build: .
+    command:
+      - /node
+      - --id=node2
+      - --addr=:8001
+      - --peers=node1=http://node1:8001,node3=http://node3:8001
+      - --data=/data
+    ports:
+      - "8002:8001"
+    volumes:
+      - node2-data:/data
+
+  node3:
+    build: .
+    command:
+      - /node
+      - --id=node3
+      - --addr=:8001
+      - --peers=node1=http://node1:8001,node2=http://node2:8001
+      - --data=/data
+    ports:
+      - "8003:8001"
+    volumes:
+      - node3-data:/data
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:

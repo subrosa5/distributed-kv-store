@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raft KV — {{.NodeID}}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'JetBrains Mono', monospace, sans-serif; }
+    .card { background: #1a1d27; border: 1px solid #2d3148; border-radius: 12px; }
+    .card-header { background: #12151f; border-bottom: 1px solid #2d3148; border-radius: 12px 12px 0 0 !important; }
+    .badge-leader  { background: #22c55e; color: #000; }
+    .badge-follower{ background: #3b82f6; }
+    .badge-candidate{ background: #f59e0b; color: #000; }
+    .badge-unknown { background: #6b7280; }
+    .log-entry { font-size: .78rem; border-bottom: 1px solid #1e2235; padding: 4px 0; }
+    .log-entry:last-child { border-bottom: none; }
+    .key-row td { font-size: .85rem; vertical-align: middle; }
+    .kv-input { background: #0f1117; border: 1px solid #2d3148; color: #e2e8f0; border-radius: 6px; padding: 4px 8px; }
+    .kv-input:focus { outline: none; border-color: #6366f1; }
+    .btn-sm-icon { padding: 2px 8px; font-size: .75rem; }
+    .stat-label { font-size: .7rem; color: #64748b; text-transform: uppercase; letter-spacing: .08em; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; }
+    pre { background: #12151f; border-radius: 8px; padding: 12px; font-size: .78rem; color: #94a3b8; max-height: 320px; overflow-y: auto; }
+    .htmx-indicator { opacity: 0; transition: opacity .2s; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-dark px-4 py-2" style="background:#12151f; border-bottom:1px solid #2d3148;">
+  <span class="navbar-brand fw-bold" style="color:#6366f1;">⬡ Raft KV Store</span>
+  <span class="text-secondary small">node: <strong class="text-light">{{.NodeID}}</strong></span>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+
+  <!-- Status row (auto-refresh every 2 s) -->
+  <div id="status-panel"
+       hx-get="/ui/status"
+       hx-trigger="load, every 2s"
+       hx-swap="innerHTML">
+    <div class="text-secondary small">Loading status…</div>
+  </div>
+
+  <div class="row g-4 mt-1">
+
+    <!-- Key-Value Browser -->
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+          <span class="fw-semibold">Key-Value Browser</span>
+          <span class="spinner-border spinner-border-sm htmx-indicator text-secondary" role="status"></span>
+        </div>
+        <div class="card-body p-3">
+
+          <!-- Add / update a key -->
+          <form hx-put="/ui/keys/{key}"
+                hx-target="#kv-table"
+                hx-swap="outerHTML"
+                hx-on::before-request="this.querySelector('[name=key]').value && (this.action='/ui/keys/'+encodeURIComponent(this.querySelector('[name=key]').value))"
+                class="row g-2 mb-3">
+            <div class="col-5">
+              <input name="key" class="form-control kv-input w-100" placeholder="key" required>
+            </div>
+            <div class="col-5">
+              <input name="value" class="form-control kv-input w-100" placeholder="value" required>
+            </div>
+            <div class="col-2">
+              <button class="btn btn-primary w-100" style="background:#6366f1;border:none;">Set</button>
+            </div>
+          </form>
+
+          <!-- Keys table (auto-refresh every 3 s) -->
+          <div id="kv-table"
+               hx-get="/ui/keys"
+               hx-trigger="load, every 3s"
+               hx-swap="outerHTML">
+            <div class="text-secondary small">Loading keys…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raft Log -->
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+          <span class="fw-semibold">Raft Log</span>
+          <small class="text-secondary">last 50 entries</small>
+        </div>
+        <div class="card-body p-3">
+          <div id="raft-log"
+               hx-get="/ui/log"
+               hx-trigger="load, every 2s"
+               hx-swap="innerHTML">
+            <div class="text-secondary small">Loading log…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
